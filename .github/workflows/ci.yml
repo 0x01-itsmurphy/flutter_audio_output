@@ -34,7 +34,7 @@ jobs:
         run: flutter pub get
 
       - name: 🔍 Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed .
 
       - name: 📊 Analyze project source
         run: flutter analyze
@@ -57,7 +57,7 @@ jobs:
     
     strategy:
       matrix:
-        api-level: [21, 29, 33]
+        api-level: [24, 29, 33]
     
     steps:
       - name: 📚 Checkout repository
@@ -88,7 +88,7 @@ jobs:
         run: flutter test
 
       - name: 🧪 Run native Android routing tests
-        if: matrix.api-level == 21
+        if: matrix.api-level == 24
         working-directory: example/android
         run: ./gradlew :flutter_audio_output:testDebugUnitTest --console=plain
 

@@ -12,10 +12,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Flutter Audio Output Example',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
       home: const AudioOutputExample(),
     );
   }
@@ -57,9 +54,9 @@ class _AudioOutputExampleState extends State<AudioOutputExample> {
     });
 
     try {
-      await _audioPlayer.setAudioSource(AudioSource.uri(
-        Uri.parse('asset:///assets/Sunflower.mp3'),
-      ));
+      await _audioPlayer.setAudioSource(
+        AudioSource.uri(Uri.parse('asset:///assets/Sunflower.mp3')),
+      );
     } catch (e) {
       _showError('Failed to load audio: $e');
     }
@@ -364,20 +361,17 @@ class _AudioOutputExampleState extends State<AudioOutputExample> {
                   ),
                   const SizedBox(height: 8),
                   if (_isLoading)
-                    const Center(
-                      child: CircularProgressIndicator(),
-                    )
+                    const Center(child: CircularProgressIndicator())
                   else if (_availableDevices.isEmpty)
-                    const Center(
-                      child: Text('No audio devices available'),
-                    )
+                    const Center(child: Text('No audio devices available'))
                   else
                     Expanded(
                       child: ListView.builder(
                         itemCount: _availableDevices.length,
                         itemBuilder: (context, index) {
                           final device = _availableDevices[index];
-                          final isCurrentDevice = _currentOutput != null &&
+                          final isCurrentDevice =
+                              _currentOutput != null &&
                               device.name == _currentOutput!.name &&
                               device.port == _currentOutput!.port;
 
