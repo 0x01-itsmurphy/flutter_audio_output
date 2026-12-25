@@ -1,4 +1,4 @@
-## 1.1.0
+## 1.0.8
 
 ### Dart
 - Add `FlutterAudioOutput.release()` to cancel pending Android route changes and clear routing state owned by the plugin. The method is a no-op on iOS.
