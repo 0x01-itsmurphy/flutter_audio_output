@@ -56,6 +56,8 @@ jobs:
     needs: analyze
     
     strategy:
+      # Let every API level finish even if one fails.
+      fail-fast: false
       matrix:
         api-level: [24, 29, 33]
     
@@ -105,22 +107,25 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: Nexus 6
-          script: |
-            cd example
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart
+          # Each line of `script` runs in its own shell, so `cd` would not
+          # carry over; use the action's working-directory instead.
+          working-directory: example
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart
 
   # iOS Build and Test
   test-ios:
     name: 🍎 iOS Build & Test
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     needs: analyze
-    
+
     strategy:
+      fail-fast: false
       matrix:
-        device: ['iPhone 15', 'iPad Air (5th generation)']
-        ios-version: ['17.2']
-    
+        # Device family; the newest available simulator of this family is
+        # picked at runtime so the job does not break when runner images change.
+        device: ['iPhone', 'iPad']
+
     steps:
       - name: 📚 Checkout repository
         uses: actions/checkout@v4
@@ -135,11 +140,32 @@ jobs:
       - name: 📦 Install dependencies
         run: flutter pub get
 
-      - name: 🍎 Setup iOS
-        working-directory: example/ios
+      - name: 📱 Boot ${{ matrix.device }} simulator
+        id: simulator
         run: |
-          pod install
-          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug -destination 'platform=iOS Simulator,name=${{ matrix.device }},OS=${{ matrix.ios-version }}' build
+          # Pick the first simulator of this family on the newest standard iOS runtime.
+          UDID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          family = sys.argv[1]
+          best = None
+          for runtime, items in json.load(sys.stdin)["devices"].items():
+              m = re.fullmatch(r".*SimRuntime\.iOS-(\d+)-(\d+)", runtime)
+              if not m:
+                  continue
+              version = (int(m.group(1)), int(m.group(2)))
+              for d in items:
+                  if d["name"].startswith(family):
+                      if best is None or version > best[0]:
+                          best = (version, d["name"], d["udid"])
+                      break
+          if best is None:
+              sys.exit("No available " + family + " simulator")
+          print("Using %s (iOS %d.%d)" % (best[1], *best[0]), file=sys.stderr)
+          print(best[2])
+          ' "${{ matrix.device }}")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" > /dev/null
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
       - name: 🧪 Run iOS unit tests
         working-directory: example
@@ -151,7 +177,7 @@ jobs:
           flutter drive \
             --driver=test_driver/integration_test.dart \
             --target=integration_test/app_test.dart \
-            -d "iPhone 15 Simulator"
+            -d "${{ steps.simulator.outputs.udid }}"
 
   # Example App Build
   build-examples:
@@ -162,12 +188,12 @@ jobs:
     
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-14]
+        os: [ubuntu-latest, macos-15]
         include:
           - os: ubuntu-latest
             build-target: 'android'
             build-command: 'flutter build apk --release'
-          - os: macos-14
+          - os: macos-15
             build-target: 'ios'
             build-command: 'flutter build ios --release --no-codesign'
     
